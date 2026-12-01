@@ -18,5 +18,8 @@ let package = Package(
         .target(
             name: "Zoomable",
             dependencies: []),
+        .testTarget(
+            name: "ZoomableTests",
+            dependencies: ["Zoomable"]),
     ]
 )
