@@ -30,7 +30,9 @@ Double tap toggles between the primary and secondary zoom levels. Rotating the d
 `Zoomable`'s own modifiers (`initialZoomLevel`, `primaryZoomLevel`, `secondaryZoomLevel`, `maximumZoomScale`, `isZoomed`) return `Zoomable`, so apply them before any standard SwiftUI modifier such as `.padding()` or `.disabled(_:)`.
 
 ## Showing different content in the same view
-`Zoomable` measures its content once, when it is created. If you reuse one `Zoomable` to show different images (for example the detail pane of a split view driven by a list selection), attach `.id(_:)` with a value that is unique per image. SwiftUI then creates a fresh `Zoomable` for each one, so the zoom limits and zoom level start over. Without it, a new image keeps the previous image's size and zoom.
+`Zoomable` measures its content each time SwiftUI updates it. Content of a different size is fitted again, starting from the initial zoom level. Content of the same size keeps the current zoom and scroll position, so that updating what you show doesn't interrupt the user.
+
+That also means a different image of the same size keeps the previous image's zoom. If you reuse one `Zoomable` to show different images (for example the detail pane of a split view driven by a list selection), attach `.id(_:)` with a value that is unique per image. SwiftUI then creates a fresh `Zoomable` for each one, so every image starts at the initial zoom level whatever its size.
 
 ```swift
 NavigationSplitView {
@@ -42,7 +44,7 @@ NavigationSplitView {
         Zoomable {
             Image(item.imageName)
         }
-        .id(item.id) // required when the image can change
+        .id(item.id) // starts each image at the initial zoom level
     }
 }
 ```

@@ -21,7 +21,8 @@ public enum ZoomLevel: Sendable {
 ///
 /// The content must have an intrinsic size (e.g. a non-resizable `Image`).
 /// Double tap toggles between the primary and secondary zoom levels, zooming
-/// towards the tapped point. Rotating the device resets the zoom.
+/// towards the tapped point. Rotating the device resets the zoom, and so does
+/// content that changes size.
 public struct Zoomable<Content: View>: UIViewControllerRepresentable {
     private let content: Content
     private var initialZoomLevel: ZoomLevel = .fit
@@ -79,7 +80,7 @@ public struct Zoomable<Content: View>: UIViewControllerRepresentable {
         let scrollView = viewController.scrollView
         let environment = context.environment
 
-        viewController.hostingController.rootView = content
+        viewController.updateContent(content)
         // Assigning the same value is not free: lowering the maximum below the current
         // zoom scale makes UIKit clamp it and call back synchronously.
         if scrollView.maximumZoomScale != maximumZoomScale {
@@ -109,7 +110,7 @@ public final class ZoomableViewController<Content: View>: UIViewController, UISc
     let scrollView = UIScrollView()
     let hostingController: UIHostingController<Content>
     private var contentView: UIView { hostingController.view }
-    private let originalContentSize: CGSize
+    private(set) var originalContentSize: CGSize
     private let initialZoomLevel: ZoomLevel
     private let primaryZoomLevel: ZoomLevel
     private let secondaryZoomLevel: ZoomLevel
@@ -172,6 +173,16 @@ public final class ZoomableViewController<Content: View>: UIViewController, UISc
             scrollView.topAnchor.constraint(equalTo: view.topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+    }
+
+    /// Shows `content`, starting over from the initial zoom level if its size is different.
+    func updateContent(_ content: Content) {
+        hostingController.rootView = content
+        let size = contentView.intrinsicContentSize
+        guard size != originalContentSize, size.width > 0, size.height > 0 else { return }
+        originalContentSize = size
+        guard isViewLoaded, scrollView.bounds.size != .zero else { return }
+        resetZoom()
     }
 
     private func applyInteractionState() {
